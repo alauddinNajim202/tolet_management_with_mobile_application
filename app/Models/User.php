@@ -171,4 +171,10 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasMany(Favourite::class);
     }
 
+
+    public function properties()
+    {
+        return $this->hasMany(Property::class);
+    }
+
 }

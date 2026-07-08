@@ -19,4 +19,19 @@ class PageController extends Controller
         $page = Page::where('slug', $slug)->firstOrFail();
         return view("frontend.{$this->theme}.layouts.page", compact('page'));
     }
+
+     public function privacyPolicy()
+    {
+        $privacy = Page::where('slug', 'privacy-policy')
+            ->where('status', 'active')
+            ->first();
+  
+
+        return view('frontend.default.privacy_policy', compact('privacy'));
+    }
+
+
+
+
+
 }

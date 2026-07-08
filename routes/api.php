@@ -42,6 +42,9 @@ Route::get('/property-form-data', [PropertyController::class, 'getFormData']);
 
 Route::get('/location/list', [HomeController::class, 'divisions']);
 
+// facility
+Route::get('/facility/list', [HomeController::class, 'facilities']);
+
 
 Route::get('/property/list', [HomeController::class, 'propertyList']);
 Route::get('/property/details/{id}', [HomeController::class, 'propertyDetails']);
@@ -81,8 +84,8 @@ Route::middleware(['auth:api'])->controller(FavouriteController::class)->prefix(
 Route::group(['middleware' => 'guest:api'], function ($router) {
     //register
     Route::post('/register', [RegisterController::class, 'register']);
-    Route::GET('/verify-email', [RegisterController::class, 'VerifyEmail'])->name('verify.email');
-    Route::post('/resend-email', [RegisterController::class, 'ResendOtp']);
+    Route::post('/verify/phone', [RegisterController::class, 'VerifyPhone'])->name('verify.phone');
+    Route::post('/resend-otp', [RegisterController::class, 'ResendOtp']);
     Route::post('/verify-otp', [RegisterController::class, 'VerifyEmail']);
     //login
     Route::post('login', [LoginController::class, 'login'])->name('api.login');

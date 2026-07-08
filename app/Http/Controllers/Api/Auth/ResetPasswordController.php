@@ -23,15 +23,16 @@ class ResetPasswordController extends Controller
     public function forgotPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email',
+            'phone' => 'required|exists:users,phone',
         ]);
         try {
-            $email = $request->input('email');
+            $phone = $request->input('phone');
             $otp   = rand(1000, 9999);
-            $user  = User::where('email', $email)->first();
+            $user  = User::where('phone', $phone)->first();
 
             if ($user) {
-                Mail::to($email)->send(new OtpMail($otp, $user, 'Reset Your Password'));
+                // Mail::to($user->email)->send(new OtpMail($otp, $user, 'Reset Your Password));
+
 
                 // Mail::to($user->email)->send(
                 //     (new OtpMail($otp, $user, 'Verify Your Email Address'))
@@ -44,12 +45,12 @@ class ResetPasswordController extends Controller
 
                 return response()->json([
                     'status'  => true,
-                    'message' => 'OTP sent to your email.',
+                    'message' => 'OTP sent to your phone.',
                     'code'    => 200,
                     'otp'     => $otp,
                 ]);
             } else {
-                return Helper::jsonErrorResponse('Invalid Email Address', 404);
+                return Helper::jsonErrorResponse('Invalid Phone Number', 404);
             }
 
         } catch (Exception $e) {
@@ -60,14 +61,14 @@ class ResetPasswordController extends Controller
     public function MakeOtpToken(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email',
+            'phone' => 'required|exists:users,phone',
             'otp'   => 'required|digits:4',
         ]);
 
         try {
-            $email = $request->input('email');
+            $phone = $request->input('phone');
             $otp   = $request->input('otp');
-            $user  = User::where('email', $email)->first();
+            $user  = User::where('phone', $phone)->first();
 
             if (! $user) {
                 return Helper::jsonErrorResponse('User not found', 404);
@@ -103,15 +104,15 @@ class ResetPasswordController extends Controller
     public function ResetPassword(Request $request)
     {
         $request->validate([
-            'email'    => 'required|email|exists:users,email',
+            'phone'    => 'required|exists:users,phone',
             'token'    => 'required|string',
             'password' => 'required|string|min:6|confirmed',
         ]);
         try {
-            $email       = $request->input('email');
+            $phone       = $request->input('phone');
             $newPassword = $request->input('password');
 
-            $user = User::where('email', $email)->first();
+            $user = User::where('phone', $phone)->first();
             if (! $user) {
                 return Helper::jsonErrorResponse('User not found', 404);
             }

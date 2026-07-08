@@ -28,18 +28,14 @@ class LoginController extends Controller
     {
         try {
            $request->validate([
-               'email'    => 'required|email|exists:users,email',
+               'phone'    => 'required|exists:users,phone',
                'password' => 'required|string|min:6',
            ]);
 
 
-            $user = User::where('email', $request->email);
+            $user = User::where('phone', $request->phone)->first();
 
-            if (!$user) {
-                return Helper::jsonResponse(false, 'User not found', 404);
-            }
 
-            $user = $user->where('status', 'active')->first();
 
             if (!$user) {
                 return Helper::jsonResponse(false, 'user is not active', 404);

@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers\Api;
 
 use App\Helpers\Helper;
@@ -17,7 +16,7 @@ class FavouriteController extends Controller
     public function toggleFavorite(Request $request)
     {
         $user = auth('api')->user();
-        if (!$user) {
+        if (! $user) {
             return Helper::jsonErrorResponse('Unauthorized', 401);
         }
 
@@ -40,8 +39,8 @@ class FavouriteController extends Controller
             return Helper::jsonResponse(true, 'Property removed from favorites', 200, ['is_favorited' => false]);
         } else {
             Favourite::create([
-                'user_id' => $user->id,
-                'property_id' => $propertyId
+                'user_id'     => $user->id,
+                'property_id' => $propertyId,
             ]);
             return Helper::jsonResponse(true, 'Property added to favorites', 200, ['is_favorited' => true]);
         }
@@ -53,12 +52,27 @@ class FavouriteController extends Controller
     public function favoritesList()
     {
         $user = auth('api')->user();
-        if (!$user) {
+        if (! $user) {
             return Helper::jsonErrorResponse('Unauthorized', 401);
         }
 
-        $favorites = Favourite::where('user_id', $user->id)->pluck('property_id');
-        $properties = Property::whereIn('id', $favorites)->with('category', 'division', 'district', 'upazila', 'images')->get();
+        $favorites  = Favourite::where('user_id', $user->id)->pluck('property_id');
+        $properties = Property::with([
+            'category:id,name,slug',
+        ])->whereIn('id', $favorites)
+            ->select(
+                'id',
+                'category_id',
+                'title',
+                'slug',
+                'thumbnail',
+                'rent_amount',
+                'beds',
+                'baths',
+                'size_sqft',
+                'address'
+            )
+            ->get();
 
         $properties->each(function ($property) {
             $property->is_favorited = true;

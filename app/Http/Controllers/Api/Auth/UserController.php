@@ -23,7 +23,18 @@ class UserController extends Controller
 
     public function me()
     {
-        $data = User::select($this->select)->find(auth('api')->user()->id);
+        $user = User::select($this->select)->find(auth('api')->user()->id);
+
+        $data = [
+            'total_properties' => $user->properties()->count(),
+            'total_favorites' => $user->favourites()->count(),
+            'total_views' => 0,
+            'user' => $user,
+        ];
+
+
+
+
         return Helper::jsonResponse(true, 'User details fetched successfully', 200, $data);
     }
 

@@ -13,16 +13,37 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use App\Traits\ApiResponse;
 
 class PropertyController extends Controller
 {
+    use ApiResponse;
     /**
      * Get form dependencies (categories, facilities, divisions).
      */
     public function index()
     {
         $user = auth('api')->user();
-        $properties = Property::where('user_id', $user->id)->with('category', 'division', 'district', 'upazila', 'images')->get();
+        $properties = Property::with([
+            'category:id,name,slug',
+        ])->select(
+            'id',
+            'category_id',
+            'title',
+            'slug',
+            'thumbnail',
+            'rent_amount',
+            'beds',
+            'baths',
+            'size_sqft',
+            'address'
+        )
+        ->where('user_id', $user->id)
+        ->orderby('created_at', 'desc')
+        ->get();
+
+
+
         return Helper::jsonResponse(true, 'Properties retrieved successfully', 200, $properties);
     }
 
@@ -66,7 +87,7 @@ class PropertyController extends Controller
             'baths' => 'nullable|integer|min:0',
             'balconies' => 'nullable|integer|min:0',
             'floor_no' => 'nullable|string|max:50',
-            'size_sqft' => 'nullable|integer|min:0',
+            'size_sqft' => 'nullable|min:0',
             'division_id' => 'nullable|exists:divisions,id',
             'district_id' => 'required|exists:districts,id',
             'upazila_id' => 'required|exists:upazilas,id',
@@ -76,7 +97,7 @@ class PropertyController extends Controller
             'gas_bill_included' => 'nullable|boolean',
             'electricity_bill_included' => 'nullable|boolean',
             'water_bill_included' => 'nullable|boolean',
-            'market_distance_km' => 'nullable|numeric|min:0',
+            'market_distance_km' => 'nullable|min:0',
             'contact_name' => 'nullable|string|max:255',
             'contact_type' => 'nullable|string|max:50',
             'contact_mobile_number' => 'required|string|max:20',
@@ -91,12 +112,12 @@ class PropertyController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return Helper::jsonErrorResponse('Validation error', 422, $validator->errors()->toArray());
+            return $this->error([], $validator->errors()->first(), 404);
         }
 
         DB::beginTransaction();
-        try {
-            // Upload Thumbnail if provided
+            try {
+                // Upload Thumbnail if provided
             $thumbnailPath = null;
             if ($request->hasFile('thumbnail')) {
                 $thumbnailPath = Helper::fileUpload($request->file('thumbnail'), 'properties/thumbnails', 'thumb-' . uniqid());
@@ -165,8 +186,10 @@ class PropertyController extends Controller
 
             DB::commit();
 
-            return Helper::jsonResponse(true, 'Property listed successfully and is waiting for approval.', 201, $property->load('facilities', 'images'));
-        } catch (\Exception $e) {
+            return $this->success($property->load('facilities', 'images'), 'Property created successfully and is pending approval.', 201);
+
+
+            } catch (\Exception $e) {
             DB::rollBack();
             return Helper::jsonErrorResponse($e->getMessage(), 500);
         }
@@ -318,13 +341,13 @@ class PropertyController extends Controller
             return Helper::jsonErrorResponse('Unauthorized to delete this property', 403);
         }
 
-        
+
 
         $property->delete();
         return Helper::jsonResponse(true, 'Property deleted successfully.', 200);
-    }    
-    
-    
+    }
+
+
     public function deleteImage($imageId)
     {
         $image = PropertyImage::findOrFail($imageId);

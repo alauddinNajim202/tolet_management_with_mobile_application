@@ -8,22 +8,7 @@ use App\Models\Page;
 
 class PageController extends Controller
 {
-    public function index()
-    {
-        $pages = Page::where('status', 'active')
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        if ($pages->count() > 0) {
-            $data = [
-                'pages' => $pages,
-            ];
-
-            return Helper::jsonResponse(true, 'Home Page', 200, $data);
-        }
-
-        return Helper::jsonResponse(false, 'No pages found', 404);
-    }
+   
 
     public function show($slug)
     {
@@ -37,5 +22,16 @@ class PageController extends Controller
 
         return Helper::jsonResponse(false, 'Page not found', 404);
     }
+
+
+   
+
+
+   
+
+
+
+
+
 
 }

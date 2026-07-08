@@ -11,10 +11,8 @@ class CategoryController extends Controller
     public function index()
     {
         $category = Category::where('status','active')->get();
-        $data = [
-            'categories' => $category
-        ];
-        return Helper::jsonResponse(true, 'Category', 200, $data);
+
+        return Helper::jsonResponse(true, 'Category', 200, $category);
 
     }
 }

@@ -49,6 +49,17 @@ use Illuminate\Support\Facades\Route;
                     </a>
                 </li>
 
+                <li class="slide">
+                    <a class="side-menu__item {{ request()->routeIs('admin.page.*') ? 'has-link active' : '' }}"
+                        href="{{ route('admin.page.index') }}">
+                        <i class="fa-solid fa-file side-menu__icon"></i>
+                        <span class="side-menu__label">Dynamic Page</span>
+                    </a>
+                </li>
+
+
+
+
                 <li class="sidebar-category mt-4 mb-2">
                     <span class="text-muted fw-bold" style="font-size: 11px; letter-spacing: 1px; padding-left: 20px;">SYSTEM</span>
                 </li>
