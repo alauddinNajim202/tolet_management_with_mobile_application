@@ -40,7 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['api', 'otp', 'api-customer'])->prefix('api/customer')->name('api.customer.')->group(base_path('routes/api-customer.php'));
             Route::middleware(['api'])->group(base_path('routes/api-stripe.php'));
             require base_path('routes/cmd.php');
-            require base_path('routes/plugins.php');
+            
         }
     )
     ->withBroadcasting(

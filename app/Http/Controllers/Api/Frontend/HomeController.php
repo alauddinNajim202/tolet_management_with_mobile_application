@@ -75,7 +75,10 @@ class HomeController extends Controller
 
     public function propertyList(Request $request)
     {
+        $latitude  = $request->latitude;
+        $longitude = $request->longitude;
 
+        // Main Query
         $query = Property::with([
             'category:id,name,slug',
         ])->select(
@@ -89,83 +92,196 @@ class HomeController extends Controller
             'baths',
             'size_sqft',
             'address',
+            'latitude',
+            'longitude',
             'created_at'
-        )
-            ->orderBy('created_at', 'desc');
+        )->latest();
 
-        if ($request->has('type')) {
+        // Filters
+        if ($request->filled('type')) {
             $query->where('type', $request->type);
         }
 
-        if ($request->has('month_id')) {
+        if ($request->filled('month_id')) {
             $query->where('month_id', $request->month_id);
         }
 
-        if ($request->has('category_id')) {
+        if ($request->filled('category_id')) {
             $query->where('category_id', $request->category_id);
         }
 
-        if ($request->has('division_id')) {
+        if ($request->filled('division_id')) {
             $query->where('division_id', $request->division_id);
         }
 
-        if ($request->has('district_id')) {
+        if ($request->filled('district_id')) {
             $query->where('district_id', $request->district_id);
         }
 
-        if ($request->has('upazila_id')) {
+        if ($request->filled('upazila_id')) {
             $query->where('upazila_id', $request->upazila_id);
         }
 
-        if ($request->has('price_min')) {
+        if ($request->filled('price_min')) {
             $query->where('rent_amount', '>=', $request->price_min);
         }
 
-        if ($request->has('price_max')) {
+        if ($request->filled('price_max')) {
             $query->where('rent_amount', '<=', $request->price_max);
         }
 
-        if ($request->has('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%')
-                ->orWhere('description', 'like', '%' . $request->search . '%')
-                ->orWhere('address', 'like', '%' . $request->search . '%')
-                ->orWhere('rent_amount', 'like', '%' . $request->search . '%')
+        if ($request->filled('search')) {
+            $search = $request->search;
 
-                ->orWhereHas('category', function ($q) use ($request) {
-                    $q->where('name', 'like', '%' . $request->search . '%');
-                });
-
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('address', 'like', "%{$search}%")
+                    ->orWhere('rent_amount', 'like', "%{$search}%")
+                    ->orWhereHas('category', function ($qq) use ($search) {
+                        $qq->where('name', 'like', "%{$search}%");
+                    });
+            });
         }
 
-        if ($request->has('sort')) {
+        if ($request->filled('sort')) {
             $query->orderBy($request->sort, $request->sort_order ?? 'asc');
         }
 
         $properties = $query->get();
 
+        // Favourite
         $user = auth('api')->user();
+
+        $favoritedPropertyIds = [];
+
         if ($user) {
-            $favoritedPropertyIds = \App\Models\Favourite::where('user_id', $user->id)->pluck('property_id')->toArray();
-            $properties->each(function ($property) use ($favoritedPropertyIds) {
+            $favoritedPropertyIds = Favourite::where('user_id', $user->id)
+                ->pluck('property_id')
+                ->toArray();
+        }
+
+        $properties->each(function ($property) use ($favoritedPropertyIds) {
+            $property->is_favorited = in_array($property->id, $favoritedPropertyIds);
+        });
+
+        // Nearest Properties
+        $nearestProperties = collect();
+
+        if (! empty($latitude) && ! empty($longitude)) {
+
+            $nearestQuery = Property::with([
+                'category:id,name,slug',
+            ])
+                ->select(
+                    'id',
+                    'category_id',
+                    'title',
+                    'slug',
+                    'thumbnail',
+                    'rent_amount',
+                    'beds',
+                    'baths',
+                    'size_sqft',
+                    'address',
+                    'latitude',
+                    'longitude',
+                    'created_at'
+                )
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->selectRaw("
+                (
+                    6371 * acos(
+                        cos(radians(?))
+                        * cos(radians(latitude))
+                        * cos(radians(longitude) - radians(?))
+                        + sin(radians(?))
+                        * sin(radians(latitude))
+                    )
+                ) AS distance
+            ", [$latitude, $longitude, $latitude]);
+
+            // Same Filters
+            if ($request->filled('type')) {
+                $nearestQuery->where('type', $request->type);
+            }
+
+            if ($request->filled('month_id')) {
+                $nearestQuery->where('month_id', $request->month_id);
+            }
+
+            if ($request->filled('category_id')) {
+                $nearestQuery->where('category_id', $request->category_id);
+            }
+
+            if ($request->filled('division_id')) {
+                $nearestQuery->where('division_id', $request->division_id);
+            }
+
+            if ($request->filled('district_id')) {
+                $nearestQuery->where('district_id', $request->district_id);
+            }
+
+            if ($request->filled('upazila_id')) {
+                $nearestQuery->where('upazila_id', $request->upazila_id);
+            }
+
+            if ($request->filled('price_min')) {
+                $nearestQuery->where('rent_amount', '>=', $request->price_min);
+            }
+
+            if ($request->filled('price_max')) {
+                $nearestQuery->where('rent_amount', '<=', $request->price_max);
+            }
+
+            if ($request->filled('search')) {
+                $search = $request->search;
+
+                $nearestQuery->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhere('address', 'like', "%{$search}%")
+                        ->orWhere('rent_amount', 'like', "%{$search}%")
+                        ->orWhereHas('category', function ($qq) use ($search) {
+                            $qq->where('name', 'like', "%{$search}%");
+                        });
+                });
+            }
+
+            $nearestProperties = $nearestQuery
+                ->orderBy('distance', 'asc')
+                ->limit(5)
+                ->get();
+
+            $nearestProperties->each(function ($property) use ($favoritedPropertyIds) {
                 $property->is_favorited = in_array($property->id, $favoritedPropertyIds);
-            });
-        } else {
-            $properties->each(function ($property) {
-                $property->is_favorited = false;
             });
         }
 
         $data = [
             'total_properties'           => $properties->count(),
+
             'total_favorited_properties' => $properties->where('is_favorited', true)->count(),
+
             'today_properties'           => $properties->filter(function ($property) {
-                return $property->created_at && $property->created_at->isToday();
+                return optional($property->created_at)->isToday();
             })->count(),
-            'featured_properties'        => $properties->take(5),
-            'nearest_properties'         => $properties->take(5),
+
+            'featured_properties'        => $properties
+                ->sortByDesc('created_at')
+                ->take(5)
+                ->values(),
+
+            'nearest_properties'         => $nearestProperties,
         ];
 
-        return Helper::jsonResponse(true, 'Properties retrieved successfully', 200, $data);
+        return Helper::jsonResponse(
+            true,
+            'Properties retrieved successfully',
+            200,
+            $data
+        );
     }
 
     public function propertyDetails($id)

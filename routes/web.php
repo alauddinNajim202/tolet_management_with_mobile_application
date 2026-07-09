@@ -33,6 +33,19 @@ Route::controller(NotificationController::class)->prefix('notification')->name('
 Route::get('/privacy-policy', [PageController::class, 'privacyPolicy'])->name('privacy.policy');
 
 
+use App\Http\Controllers\Web\Frontend\UserController;
+
+Route::prefix('user')->name('user.')->group(function () {
+    Route::get('/login', [UserController::class, 'loginPage'])->name('login');
+    Route::post('/login', [UserController::class, 'login'])->name('login.post');
+    
+    Route::middleware('auth')->group(function () {
+        Route::get('/dashboard', [UserController::class, 'dashboard'])->name('dashboard');
+        Route::post('/logout', [UserController::class, 'logout'])->name('logout');
+        Route::delete('/delete', [UserController::class, 'deleteAccount'])->name('delete');
+    });
+});
+
 require __DIR__ . '/auth.php';
 
 Route::get('/page/{slug}', [PageController::class, 'index']);

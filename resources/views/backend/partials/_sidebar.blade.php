@@ -85,8 +85,7 @@ use Illuminate\Support\Facades\Route;
                         <li><a href="{{ route('admin.setting.google.map.index') }}" class="slide-item"><i class="fa-solid fa-map-location-dot me-2"></i> Google Map Settings</a></li>
 
 
-                        <li><a href="{{ route('admin.setting.other.index') }}" class="slide-item"><i class="fa-solid fa-ellipsis-h me-2"></i> Other Settings</a></li>
-                        <li><a href="{{ route('plugins.index') }}" class='slide-item'><i class="fa-solid fa-plug me-2"></i> Manage Plugins</a></li>
+                       
                     </ul>
                 </li>
                 @endrole
